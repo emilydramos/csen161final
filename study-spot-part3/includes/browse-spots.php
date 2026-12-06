@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/spot-research.php';
 
 const SPOT_NOISE_LEVELS = [
     'quiet' => 'Quiet',
@@ -104,6 +105,29 @@ function findSpots(array $filters): array
     return $spots;
 }
 
+function spotReviewsFor(array $spotIds): array
+{
+    if ($spotIds === []) {
+        return [];
+    }
+
+    $parameters = implode(', ', array_fill(0, count($spotIds), '?'));
+    $statement = db()->prepare(
+        'SELECT spot_id, reviewer_name, rating, review_text, group_friendly, date(created_at) AS review_date
+         FROM reviews
+         WHERE spot_id IN (' . $parameters . ')
+         ORDER BY spot_id, created_at DESC, id DESC'
+    );
+    $statement->execute($spotIds);
+
+    $reviewsBySpot = [];
+    foreach ($statement as $review) {
+        $reviewsBySpot[(int) $review['spot_id']][] = $review;
+    }
+
+    return $reviewsBySpot;
+}
+
 function spotRows(): array
 {
     static $spots = null;
@@ -125,7 +149,8 @@ function spotRows(): array
          ORDER BY s.id'
     )->fetchAll();
 
-    $spots = array_map(static function (array $row): array {
+    $research = researchedSpotCatalog();
+    $spots = array_map(static function (array $row) use ($research): array {
         // The team labels the type Café; keep cafe useful as a filter and keyword.
         $type = strtr($row['type_name'], ['é' => 'e', 'É' => 'E']);
         $row['type'] = strtolower(str_replace(' ', '-', trim($type)));
@@ -137,6 +162,12 @@ function spotRows(): array
         $row['wifi'] = (bool) $row['wifi'];
         $row['outlets'] = (bool) $row['outlets'];
         $row['group'] = (bool) $row['group'];
+        $entry = $research[researchedSpotKey($row['university_name'], $row['name'])] ?? null;
+        $row['research'] = $entry;
+        if ($entry !== null && $entry['noise'] === null && $row['description'] === $entry['description']) {
+            $row['noise'] = '';
+            $row['noise_name'] = '';
+        }
         return $row;
     }, $rows);
 
