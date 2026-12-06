@@ -31,7 +31,7 @@
     line-height: 1.46;
 }
 
-.hero-visual { position: relative; }
+.hero-visual { position: relative; margin: 0; }
 
 .hero-photo {
     position: absolute;
@@ -40,6 +40,18 @@
     height: 100%;
     object-fit: cover;
     object-position: center 62%;
+}
+
+.hero-photo-credit {
+    position: absolute;
+    inset: auto 10px 10px;
+    width: fit-content;
+    max-width: calc(100% - 20px);
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: .7rem;
 }
 
 .search-bar {
@@ -176,6 +188,14 @@
 .spot-media { position: relative; aspect-ratio: 1.78; overflow: hidden; background: var(--sage); }
 .spot-media img { width: 100%; height: 100%; object-fit: cover; }
 
+.spot-no-photo {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    color: var(--muted);
+    font-size: .81rem;
+}
+
 .spot-type {
     position: absolute;
     top: 10px;
@@ -189,6 +209,14 @@
 }
 
 .spot-content { display: flex; flex: 1; flex-direction: column; padding: 15px; overflow-wrap: anywhere; }
+.spot-photo-credit {
+    margin-bottom: 8px;
+    color: var(--muted);
+    font-size: .7rem;
+    line-height: 1.35;
+}
+.spot-photo-credit a, .hero-photo-credit a, .spot-references a { text-underline-offset: 2px; }
+.spot-references { display: flex; flex-wrap: wrap; gap: 5px 12px; margin-bottom: 10px; font-size: .75rem; }
 .spot-campus { margin-bottom: 5px; color: var(--green); font-size: .75rem; font-weight: 680; }
 .spot-content h3 { font: normal 1.32rem/1.14 var(--serif); letter-spacing: -.028em; }
 .spot-content h3 a { color: inherit; text-decoration-color: var(--control-line); text-underline-offset: 3px; }
@@ -221,6 +249,57 @@
 
 .star { color: #855614; font-size: 1rem; line-height: 1; }
 .review-count { color: var(--muted); font-size: .77rem; }
+
+.spot-grid:has(.spot-reviews[open]) { align-items: start; }
+
+.spot-reviews { font-size: .82rem; }
+
+.spot-reviews summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 36px;
+    padding: 4px 6px;
+    border-radius: 5px;
+    color: var(--green);
+    list-style: none;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.spot-reviews summary::-webkit-details-marker { display: none; }
+.spot-reviews summary:hover, .spot-reviews summary:focus-visible { background: var(--sage); }
+
+.spot-reviews summary::after {
+    width: .46rem;
+    height: .46rem;
+    margin-right: 4px;
+    border-right: 1px solid;
+    border-bottom: 1px solid;
+    transform: translateY(-2px) rotate(45deg);
+    content: '';
+}
+
+.spot-reviews[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.spot-reviews .spot-reviews-empty { margin: 4px 6px 0; color: var(--muted); }
+
+.spot-review-list {
+    max-block-size: 17rem;
+    margin: 6px 0 0;
+    padding: 0 6px;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    list-style: none;
+}
+
+.spot-review-list > li { padding: 9px 3px; }
+.spot-review-list > li + li { border-top: 1px solid var(--line); }
+.spot-review-byline { display: flex; justify-content: space-between; gap: 8px; }
+.spot-review-byline > span { flex-shrink: 0; }
+.spot-review-meta { color: var(--muted); font-size: .73rem; }
+.spot-reviews .spot-review-text { margin-top: 5px; white-space: pre-wrap; }
 
 .result-message { padding: 32px 24px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .result-message h3 { font: normal 1.6rem/1.2 var(--serif); }
