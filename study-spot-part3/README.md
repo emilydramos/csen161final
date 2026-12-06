@@ -18,7 +18,7 @@ The included data/.htaccess denies web access on Apache servers that allow this 
 Send TEAM-CONTRACT.md, includes/db.php, sqlite-config.php, and database/setup.sql. Everyone uses SQLite, the same table/column names, and the same db() helper. Each person runs setup once on their own copy. The deployed website uses a single shared database file. Do not replace its data folder with an older local copy during later uploads.
 
 ## Preview and pages
-Use index.php and recommend.php through the school HTTPS URL. homepage-preview.html and recommend-preview.html are layout previews only; they cannot save. Browse and Details belong to teammates and will return 404 until merged. No team credits or preview banners are displayed. Bundled artwork is illustrative, not real location photography; sample amenities/descriptions should be verified before publishing as factual listings.
+Use index.php, browse.php, and recommend.php through the school HTTPS URL. The home and recommendation HTML previews only show their layouts. Browse reads the same SQLite database as Home and Recommend, using the shared `db()` helper. A newly recommended spot appears in Browse after it is saved. The details branch can link to `browse.php` and use `spot.php?id=<spot ID>` once merged. The site uses illustrative artwork.
 
 ## Validation checklist
 - Submit a valid recommendation and see success. Refresh: no duplicate insert.
