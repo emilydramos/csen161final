@@ -1,20 +1,38 @@
-<?php /* Shared markup: teammates may replace this with the agreed header. */ ?>
+<?php
+$browserTitle = isset($title) && $title !== ''
+    ? $title . ' | Study Spot Finder'
+    : 'Study Spot Finder';
+$siteNav = [
+    'home' => ['index.php', 'Home'],
+    'browse' => ['browse.php', 'Browse Spots'],
+    'recommend' => ['recommend.php', 'Recommend a Spot'],
+];
+?>
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= e($title) ?> | Study Spot Finder</title>
-<link rel="stylesheet" href="css/part3-base.css">
-<?php if (isset($pageCss)): ?><link rel="stylesheet" href="css/<?= e($pageCss) ?>"><?php endif; ?>
-<script src="js/site.js" defer></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?= htmlspecialchars($browserTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></title>
+    <link rel="stylesheet" href="css/part3-base.css">
+    <link rel="stylesheet" href="css/shared.css">
+    <?php if (isset($pageCss)): ?>
+        <link rel="stylesheet" href="css/<?= htmlspecialchars($pageCss, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+    <?php endif; ?>
+    <script src="js/site.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><div class="shell nav-row">
-<a href="index.php" class="brand"><span class="brand-icon" aria-hidden="true">▤</span> Study Spot Finder</a>
-<nav aria-label="Main navigation">
-<a href="index.php" <?= $active === 'home' ? 'aria-current="page"' : '' ?>>Home</a>
-<a href="browse.php">Browse Spots</a>
-<a href="recommend.php" <?= $active === 'recommend' ? 'aria-current="page"' : '' ?>>Recommend a Spot</a>
-</nav></div></header>
-
+<header class="site-header" id="top">
+    <div class="shell nav-row">
+        <a href="index.php" class="brand">
+            <span class="brand-icon" aria-hidden="true"></span>
+            Study Spot Finder
+        </a>
+        <nav class="site-nav" aria-label="Main navigation">
+            <?php foreach ($siteNav as $section => [$url, $label]): ?>
+                <a href="<?= $url ?>"<?= ($active ?? '') === $section ? ' aria-current="page"' : '' ?>><?= $label ?></a>
+            <?php endforeach; ?>
+        </nav>
+    </div>
+</header>
