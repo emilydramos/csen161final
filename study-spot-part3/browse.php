@@ -13,14 +13,22 @@ $sortOptions = ['recommended' => 'Recommended', 'rating' => 'Highest rated', 'na
 $browseFailed = false;
 
 try {
+    $pdo = db();
+    $pdo->beginTransaction();
     $options = spotFilterOptions();
     $spots = findSpots($filters);
+    $reviewsBySpot = spotReviewsFor(array_column($spots, 'id'));
+    $pdo->commit();
 } catch (RuntimeException $error) {
+    if (isset($pdo) && $pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
     error_log('Study spot browse: ' . $error->getMessage());
     http_response_code(503);
     $browseFailed = true;
     $options = ['universities' => [], 'types' => [], 'noise_levels' => []];
     $spots = [];
+    $reviewsBySpot = [];
 }
 
 $dropdowns = [
@@ -30,6 +38,7 @@ $dropdowns = [
 ];
 $spotCount = count($spots);
 $hasDetailsPage = is_file(__DIR__ . '/spot.php');
+$heroPhoto = researchedSpotCatalog()[researchedSpotKey('Santa Clara University', 'Harrington Learning Commons')]['photo'];
 
 require __DIR__ . '/includes/header.php';
 ?>
@@ -45,9 +54,14 @@ require __DIR__ . '/includes/header.php';
                 <button class="button button-primary" type="submit" form="spot-filters">Search</button>
             </div>
         </div>
-        <div class="hero-visual">
-            <img class="hero-photo" src="assets/browse-hero.jpg" alt="" fetchpriority="high" width="1200" height="800">
-        </div>
+        <figure class="hero-visual">
+            <img class="hero-photo" src="<?= e($heroPhoto['path']) ?>" alt="" fetchpriority="high">
+            <figcaption class="hero-photo-credit">
+                <?= e($heroPhoto['caption']) ?> ·
+                <a href="<?= e($heroPhoto['source']) ?>"><?= e($heroPhoto['author']) ?></a>,
+                <a href="<?= e($heroPhoto['license_url']) ?>"><?= e($heroPhoto['license']) ?></a>
+            </figcaption>
+        </figure>
     </section>
 
     <div class="directory">
@@ -116,18 +130,36 @@ require __DIR__ . '/includes/header.php';
                 <div class="spot-grid">
                     <?php foreach ($spots as $position => $spot): ?>
                         <?php
+                        $spotReviews = $reviewsBySpot[$spot['id']] ?? [];
+                        $research = $spot['research'];
+                        $photo = $research['photo'] ?? null;
                         $image = (string) ($spot['image'] ?? '');
+                        if ($photo !== null && $image === ($research['legacy']['image'] ?? null)) {
+                            $image = $photo['path'];
+                        }
                         if (!preg_match('~^assets/[a-z0-9_./-]+$~iD', $image)
                             || str_contains($image, '../') || !is_file(__DIR__ . '/' . $image)) {
                             $image = imageForType($spot['type_name']);
                         }
+                        $credit = $image === ($photo['path'] ?? null) ? $photo : null;
+                        $placeholder = in_array($image, ['assets/library.svg', 'assets/cafe.svg', 'assets/garden.svg'], true);
                         ?>
                         <article class="spot-card">
                             <div class="spot-media">
-                                <img src="<?= e($image) ?>" alt=""<?= $position > 2 ? ' loading="lazy"' : '' ?> decoding="async">
+                                <?php if ($placeholder): ?>
+                                    <span class="spot-no-photo">No verified photo yet</span>
+                                <?php else: ?>
+                                    <img src="<?= e($image) ?>" alt=""<?= $position > 2 ? ' loading="lazy"' : '' ?> decoding="async">
+                                <?php endif; ?>
                                 <span class="spot-type"><?= e($spot['type_name']) ?></span>
                             </div>
                             <div class="spot-content">
+                                <?php if ($credit !== null): ?>
+                                    <p class="spot-photo-credit">
+                                        <?= e($credit['caption']) ?> · <a href="<?= e($credit['source']) ?>"><?= e($credit['author']) ?></a>,
+                                        <a href="<?= e($credit['license_url']) ?>"><?= e($credit['license']) ?></a>
+                                    </p>
+                                <?php endif; ?>
                                 <div class="spot-campus"><?= e($spot['university_name']) ?></div>
                                 <h3>
                                     <?php if ($hasDetailsPage): ?>
@@ -141,6 +173,14 @@ require __DIR__ . '/includes/header.php';
                                 <?php endif; ?>
                                 <?php if (!empty($spot['description'])): ?>
                                     <p class="spot-description"><?= e($spot['description']) ?></p>
+                                <?php endif; ?>
+                                <?php if ($research !== null): ?>
+                                    <p class="spot-references">
+                                        <a href="<?= e($research['source']) ?>">Official spot info</a>
+                                        <?php if (isset($research['tour'])): ?>
+                                            <a href="<?= e($research['tour']) ?>">Official 360° tour</a>
+                                        <?php endif; ?>
+                                    </p>
                                 <?php endif; ?>
                                 <ul class="spot-tags" aria-label="Spot features">
                                     <?php if ($spot['noise_name'] !== ''): ?>
@@ -163,6 +203,31 @@ require __DIR__ . '/includes/header.php';
                                         <span class="review-count">No ratings yet</span>
                                     <?php endif; ?>
                                 </div>
+                                <details class="spot-reviews">
+                                    <summary aria-label="Read reviews for <?= e($spot['name']) ?>">Read reviews</summary>
+                                    <?php if ($spotReviews === []): ?>
+                                        <p class="spot-reviews-empty">No reviews yet.</p>
+                                    <?php else: ?>
+                                        <ul class="spot-review-list" tabindex="0" aria-label="Reviews for <?= e($spot['name']) ?>">
+                                            <?php foreach ($spotReviews as $review): ?>
+                                                <li>
+                                                    <div class="spot-review-byline">
+                                                        <strong><?= e($review['reviewer_name']) ?></strong>
+                                                        <span><span class="star" aria-hidden="true">★</span> <?= (int) $review['rating'] ?>/5</span>
+                                                    </div>
+                                                    <p class="spot-review-meta">
+                                                        <?php if ($review['review_date'] !== null): ?>
+                                                            <time datetime="<?= e($review['review_date']) ?>"><?= e($review['review_date']) ?></time>
+                                                            <span aria-hidden="true"> · </span>
+                                                        <?php endif; ?>
+                                                        Group friendly: <?= e($review['group_friendly']) ?>
+                                                    </p>
+                                                    <p class="spot-review-text"><?= e($review['review_text']) ?></p>
+                                                </li>
+                                            <?php endforeach; ?>
+                                        </ul>
+                                    <?php endif; ?>
+                                </details>
                             </div>
                         </article>
                     <?php endforeach; ?>

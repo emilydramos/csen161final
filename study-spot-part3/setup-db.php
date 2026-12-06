@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/includes/bootstrap.php';
+require_once __DIR__ . '/includes/spot-research.php';
 $ready = false; $message = ''; $failed = false;
 try {
     if (is_file(databasePath())) {
@@ -14,10 +15,11 @@ try {
         $pdo->beginTransaction();
         try {
             $pdo->exec(file_get_contents(__DIR__ . '/database/setup.sql'));
+            importResearchedSpots($pdo);
             $pdo->commit();
         } catch (Throwable $ex) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $ex; }
         $ready = true;
-        $message = 'Database created successfully. Six sample study spots are ready.';
+        $message = 'Database created successfully. The study spot catalog is ready.';
     }
 } catch (Throwable $ex) {
     error_log($ex->getMessage());
@@ -28,5 +30,5 @@ try {
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Study Spot Finder setup</title><link rel="stylesheet" href="css/part3-base.css"><body><main class="shell" style="padding-top:60px;padding-bottom:60px"><h1>Database setup</h1>
 <?php if ($message): ?><p class="notice" role="status"><?= e($message) ?></p><?php endif; ?>
 <?php if ($ready): ?><p>The SQLite database is ready. Running this page again will not reset your data.</p><p><a class="button" href="index.php">Open Home</a> <a class="button secondary" href="recommend.php">Try a recommendation</a></p><p>Delete setup-db.php from the server after setup. Keep the data folder and database file.</p>
-<?php elseif (!$failed): ?><p>Create the SQLite database and add six sample study spots. No MySQL credentials are needed.</p><form method="post"><input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>"><button class="button">Create database</button></form><?php endif; ?>
+<?php elseif (!$failed): ?><p>Create the SQLite database and load the study spot catalog.</p><form method="post"><input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>"><button class="button">Create database</button></form><?php endif; ?>
 </main></body></html>
