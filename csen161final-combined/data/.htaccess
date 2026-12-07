@@ -1,0 +1,2 @@
+# SQLite files must not be downloadable through the website.
+Require all denied
