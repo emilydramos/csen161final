@@ -62,10 +62,13 @@ function findSpots(array $filters): array
 {
     $words = preg_split('/\s+/u', $filters['q'], -1, PREG_SPLIT_NO_EMPTY);
     $spots = array_values(array_filter(spotRows(), static function (array $spot) use ($filters, $words): bool {
-        foreach (['university', 'type', 'noise'] as $field) {
+        foreach (['university', 'type'] as $field) {
             if ($filters[$field] !== '' && $filters[$field] !== $spot[$field]) {
                 return false;
             }
+        }
+        if ($filters['noise'] !== '' && !in_array($filters['noise'], $spot['noise_values'], true)) {
+            return false;
         }
 
         foreach (['wifi', 'outlets', 'group'] as $field) {
@@ -74,9 +77,11 @@ function findSpots(array $filters): array
             }
         }
 
+        $floors = $spot['research']['floors'] ?? [];
         $searchable = implode(' ', [
             $spot['name'], $spot['university_name'], $spot['address'], $spot['type_name'],
-            $spot['type'], $spot['description'],
+            $spot['type'], $spot['description'], $spot['research']['county'] ?? '',
+            ...array_column($floors, 'label'), ...array_column($floors, 'description'),
         ]);
 
         foreach ($words as $word) {
@@ -167,6 +172,11 @@ function spotRows(): array
         if ($entry !== null && $entry['noise'] === null && $row['description'] === $entry['description']) {
             $row['noise'] = '';
             $row['noise_name'] = '';
+        }
+        $row['noise_values'] = $row['noise'] === '' ? [] : [$row['noise']];
+        if (!empty($entry['floors'])) {
+            $row['noise_values'] = array_values(array_unique(array_map('strtolower', array_column($entry['floors'], 'noise'))));
+            $row['noise_name'] = 'Quiet & collaborative areas';
         }
         return $row;
     }, $rows);

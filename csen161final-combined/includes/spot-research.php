@@ -12,12 +12,71 @@ function researchedSpotCatalog(): array
 
     if ($catalog === null) {
         $catalog = [];
-        foreach (require __DIR__ . '/spot-research-data.php' as $entry) {
+        $starter = require __DIR__ . '/spot-research-data.php';
+        $bayArea = require __DIR__ . '/spot-research-bay-area.php';
+        foreach ($starter as $entry) {
+            $entry['county'] ??= 'Santa Clara';
+            $catalog[researchedSpotKey($entry['university'], $entry['name'])] = $entry;
+        }
+        foreach ($bayArea as $entry) {
             $catalog[researchedSpotKey($entry['university'], $entry['name'])] = $entry;
         }
     }
 
     return $catalog;
+}
+
+function canonicalSpotId(PDO $pdo, int $id): int
+{
+    // Code can be deployed before the operator updates an older database.
+    $hasAliases = $pdo->query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'spot_aliases'")->fetchColumn();
+    if (!$hasAliases) {
+        return $id;
+    }
+    $lookup = $pdo->prepare('SELECT spot_id FROM spot_aliases WHERE former_spot_id = ?');
+    $lookup->execute([$id]);
+    return (int) $lookup->fetchColumn() ?: $id;
+}
+
+/** Consolidate the former third-floor card while preserving reviews and old links. */
+function mergeLearningCommons(PDO $pdo): int
+{
+    $lookup = $pdo->prepare(
+        'SELECT s.id FROM spots s JOIN universities u ON u.id = s.university_id
+         WHERE u.name = ? AND s.name = ? ORDER BY s.id'
+    );
+    $lookup->execute(['Santa Clara University', 'University Library, 3rd Floor']);
+    $duplicates = $lookup->fetchAll(PDO::FETCH_COLUMN);
+    if ($duplicates === []) {
+        return 0;
+    }
+
+    $lookup->execute(['Santa Clara University', 'Harrington Learning Commons']);
+    $canonical = (int) $lookup->fetchColumn();
+    $lookup->closeCursor();
+    if ($canonical === 0) {
+        $canonical = (int) array_shift($duplicates);
+        $entry = researchedSpotCatalog()[researchedSpotKey('Santa Clara University', 'Harrington Learning Commons')];
+        $rename = $pdo->prepare('UPDATE spots SET name = ?, address = ?, description = ?, image_path = ?,
+            wifi = ?, outlets = ?, group_friendly = ? WHERE id = ?');
+        $rename->execute([$entry['name'], $entry['address'], $entry['description'], $entry['photo']['path'],
+            (int) $entry['wifi'], (int) $entry['outlets'], (int) $entry['group'], $canonical]);
+    }
+
+    $pdo->exec('CREATE TABLE IF NOT EXISTS spot_aliases (
+        former_spot_id INTEGER PRIMARY KEY,
+        spot_id INTEGER NOT NULL REFERENCES spots(id) ON DELETE CASCADE
+    )');
+    $moveReviews = $pdo->prepare('UPDATE reviews SET spot_id = ? WHERE spot_id = ?');
+    $saveAlias = $pdo->prepare('INSERT INTO spot_aliases (former_spot_id, spot_id) VALUES (?, ?)');
+    $remove = $pdo->prepare('DELETE FROM spots WHERE id = ?');
+    foreach ($duplicates as $duplicate) {
+        $moveReviews->execute([$canonical, $duplicate]);
+        $saveAlias->execute([$duplicate, $canonical]);
+        $remove->execute([$duplicate]);
+    }
+
+    return count($duplicates);
 }
 
 /** Apply to the shared database inside the caller's transaction. */
@@ -58,18 +117,22 @@ function importResearchedSpots(PDO $pdo): array
         ];
 
         if (isset($entry['legacy'])) {
-            $updateExample->execute($parameters + [
-                'previous_description' => $entry['legacy']['description'],
-                'previous_image' => $entry['legacy']['image'],
-            ]);
-            $updated += $updateExample->rowCount();
+            foreach ([$entry['legacy'], ...($entry['previous_versions'] ?? [])] as $previous) {
+                $updateExample->execute($parameters + [
+                    'previous_description' => $previous['description'],
+                    'previous_image' => $previous['image'],
+                ]);
+                $updated += $updateExample->rowCount();
+            }
             continue;
         }
 
         $addUniversity->execute(['university' => $entry['university']]);
+        // Older databases require a noise enum. Catalog metadata keeps unverified noise out of the UI and filters.
+        $parameters['noise'] ??= 'Moderate';
         $addSpot->execute($parameters);
         $added += $addSpot->rowCount();
     }
 
-    return ['added' => $added, 'updated' => $updated];
+    return ['added' => $added, 'updated' => $updated, 'merged' => mergeLearningCommons($pdo)];
 }

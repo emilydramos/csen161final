@@ -7,13 +7,44 @@ return [
         'name' => 'Harrington Learning Commons',
         'type' => 'Library',
         'address' => '500 El Camino Real, Santa Clara, CA 95053',
-        'description' => 'SCU’s main library has individual carrels and large tables, plus reservable group rooms. Check the library’s access rules before visiting.',
-        'noise' => 'Moderate', 'wifi' => true, 'outlets' => true, 'group' => true,
+        'description' => 'Santa Clara University’s main library has open seating, computer stations, reservable group rooms, and a quiet third floor. Check library access hours before visiting.',
+        'noise' => null, 'wifi' => true, 'outlets' => true, 'group' => true,
+        'county' => 'Santa Clara',
         'source' => 'https://www.scu.edu/academics/libraries/',
+        'floors' => [
+            [
+                'label' => 'B1 · Lower Level',
+                'description' => 'Open study seating and computer stations. The HUB Writing Center offers feedback on essays and personal statements by appointment or during drop-in hours.',
+                'noise' => 'Quiet',
+                'source' => 'https://www.scu.edu/provost/writingcenter/',
+            ],
+            [
+                'label' => '1st Floor · Open Study',
+                'description' => 'Open seating and collaborative tables, with desktop computers in the Upper Commons. The Library Help Desk is on this floor.',
+                'noise' => 'Moderate',
+                'source' => 'https://www.scu.edu/technology/learning-commons-computing-and-media-facilities/',
+            ],
+            [
+                'label' => '2nd Floor · Group Rooms & Carrels',
+                'description' => 'Reservable study rooms for group projects, plus individual carrels for working on your own. Group room reservations require an SCU ID.',
+                'noise' => 'Moderate',
+                'source' => 'https://www.scu.edu/is/lctcl/group-study-rooms/',
+            ],
+            [
+                'label' => '3rd Floor · Quiet Study',
+                'description' => 'The library designates the third floor for quiet study. Use it for reading or focused individual work.',
+                'noise' => 'Quiet',
+                'source' => 'https://www.scu.edu/library/policies/use/',
+            ],
+        ],
         'legacy' => [
             'image' => 'assets/library.svg',
             'description' => 'Bright shared tables and study areas for a focused afternoon. Check campus access rules before visiting.',
         ],
+        'previous_versions' => [[
+            'image' => 'assets/scu-harrington.jpg',
+            'description' => 'SCU’s main library has individual carrels and large tables, plus reservable group rooms. Check the library’s access rules before visiting.',
+        ]],
         'photo' => [
             'path' => 'assets/scu-harrington.jpg',
             'caption' => 'Harrington Learning Commons exterior',
@@ -35,6 +66,15 @@ return [
             'image' => 'assets/cafe.svg',
             'description' => 'A lively campus gathering space for informal study sessions. Check current seating and access when you arrive.',
         ],
+        'previous_versions' => [[
+            'image' => 'assets/cafe.svg',
+            'description' => 'Benson’s student center has a student lounge in Room 201. Dining and event spaces are also in the building, so noise varies by room and time.',
+        ]],
+        'photo' => [
+            'path' => 'assets/scu-benson.jpg',
+            'caption' => 'Indoor seating at Benson Memorial Center',
+            'author' => 'Photo submitted by Diana',
+        ],
     ],
     [
         'university' => 'Santa Clara University',
@@ -54,26 +94,6 @@ return [
             'author' => 'Matthew Hendricks',
             'source' => 'https://commons.wikimedia.org/wiki/File:Mission_Gardens.jpg',
             'license' => 'CC BY 2.5', 'license_url' => 'https://creativecommons.org/licenses/by/2.5/',
-        ],
-    ],
-    [
-        'university' => 'Santa Clara University',
-        'name' => 'University Library, 3rd Floor',
-        'type' => 'Library',
-        'address' => 'Harrington Learning Commons, third floor, Santa Clara, CA 95053',
-        'description' => 'The university designates the third floor as a quiet study area. The library’s policy explains the separate areas where conversation is allowed.',
-        'noise' => 'Quiet', 'wifi' => true, 'outlets' => false, 'group' => false,
-        'source' => 'https://www.scu.edu/library/policies/use/',
-        'legacy' => [
-            'image' => 'assets/library.svg',
-            'description' => 'A sample library study location. Confirm floor rules, opening hours, and available seating on campus.',
-        ],
-        'photo' => [
-            'path' => 'assets/scu-third-floor-building.jpg',
-            'caption' => 'University Library exterior, the building with the third-floor quiet area',
-            'author' => 'Cristiano Tomás',
-            'source' => 'https://commons.wikimedia.org/wiki/File:Santa_Clara_University_Library_1455.jpg',
-            'license' => 'CC BY-SA 4.0', 'license_url' => 'https://creativecommons.org/licenses/by-sa/4.0/',
         ],
     ],
     [
