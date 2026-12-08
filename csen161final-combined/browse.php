@@ -32,7 +32,7 @@ try {
 }
 
 $dropdowns = [
-    'university' => ['University', 'All universities', $options['universities']],
+    'university' => ['College or university', 'All schools', $options['universities']],
     'type' => ['Spot type', 'All types', $options['types']],
     'noise' => ['Noise level', 'Any noise level', $options['noise_levels']],
 ];
@@ -155,12 +155,9 @@ require __DIR__ . '/includes/header.php';
                             </div>
                             <div class="spot-content">
                                 <?php if ($credit !== null): ?>
-                                    <p class="spot-photo-credit">
-                                        <?= e($credit['caption']) ?> · <a href="<?= e($credit['source']) ?>"><?= e($credit['author']) ?></a>,
-                                        <a href="<?= e($credit['license_url']) ?>"><?= e($credit['license']) ?></a>
-                                    </p>
+                                    <p class="spot-photo-credit"><?php require __DIR__ . '/includes/photo-credit.php'; ?></p>
                                 <?php endif; ?>
-                                <div class="spot-campus"><?= e($spot['university_name']) ?></div>
+                                <div class="spot-campus"><?= !empty($research['nearby']) ? 'Near ' : '' ?><?= e($spot['university_name']) ?></div>
                                 <h3>
                                     <?php if ($hasDetailsPage): ?>
                                         <a href="spot.php?id=<?= (int) $spot['id'] ?>"><?= e($spot['name']) ?></a>
@@ -176,7 +173,7 @@ require __DIR__ . '/includes/header.php';
                                 <?php endif; ?>
                                 <?php if ($research !== null): ?>
                                     <p class="spot-references">
-                                        <a href="<?= e($research['source']) ?>">Official spot info</a>
+                                        <a href="<?= e($research['source']) ?>">Location information</a>
                                         <?php if (isset($research['tour'])): ?>
                                             <a href="<?= e($research['tour']) ?>">Official 360° tour</a>
                                         <?php endif; ?>
@@ -192,6 +189,9 @@ require __DIR__ . '/includes/header.php';
                                         <?php endif; ?>
                                     <?php endforeach; ?>
                                 </ul>
+                                <?php if (!empty($research['floors'])): ?>
+                                    <?php $floors = $research['floors']; $showFloorsOpen = false; require __DIR__ . '/includes/library-floors.php'; ?>
+                                <?php endif; ?>
                                 <div class="spot-rating">
                                     <?php if ($spot['rating'] !== null): ?>
                                         <span class="star" aria-hidden="true">★</span>

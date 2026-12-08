@@ -13,6 +13,11 @@ if (!$spotId || $spotId < 1) { http_response_code(400); $errorMessage = 'Invalid
 else {
     try {
         $pdo = db();
+        $currentId = canonicalSpotId($pdo, $spotId);
+        if ($currentId !== $spotId) {
+            header('Location: spot.php?id=' . $currentId, true, 301);
+            exit;
+        }
         $stmt = $pdo->prepare('SELECT s.*, u.name AS university, s.address AS location, s.image_path AS image_url,
             summary.avg_rating, COALESCE(summary.review_count,0) AS review_count
             FROM spots s JOIN universities u ON u.id=s.university_id
@@ -30,10 +35,13 @@ else {
             $entry = researchedSpotCatalog()[researchedSpotKey($spot['university'], $spot['name'])] ?? null;
             $photo = $entry['photo'] ?? null;
             $displayNoise = $spot['noise_level'];
-            if ($entry !== null && $entry['noise'] === null && $spot['description'] === $entry['description']) $displayNoise = 'Varies / not confirmed';
+            $isCatalogDescription = $entry !== null && $spot['description'] === $entry['description'];
+            if ($isCatalogDescription && $entry['noise'] === null) $displayNoise = 'Check the venue';
+            if (!empty($entry['floors'])) $displayNoise = 'Quiet and collaborative areas';
             $image = $spot['image_url'];
             if (!preg_match('~^assets/[a-z0-9_./-]+$~iD', $image) || strpos($image,'..') !== false || !is_file(__DIR__ . '/' . $image)) $image = imageForType($spot['type']);
             $spot['image_url'] = $image;
+            $isPlaceholder = in_array($image, ['assets/library.svg', 'assets/cafe.svg', 'assets/garden.svg'], true);
         }
     } catch (Throwable $ex) { error_log($ex->getMessage()); http_response_code(503); $errorMessage = 'Study spots are temporarily unavailable. Please try again later.'; }
 }
@@ -57,17 +65,22 @@ require __DIR__ . '/includes/header.php';
         <div class="spot-media">
           <img
             src="<?= htmlspecialchars($spot['image_url']) ?>"
-            alt="<?= htmlspecialchars($spot['name']) ?>"
+            alt="<?= $isPlaceholder ? '' : e($photo['caption'] ?? $spot['name']) ?>"
           />
           <?php if ($photo !== null && $spot['image_url'] === $photo['path']): ?>
-          <p class="photo-credit"><?= e($photo['caption']) ?> · <a href="<?= e($photo['source']) ?>"><?= e($photo['author']) ?></a>, <a href="<?= e($photo['license_url']) ?>"><?= e($photo['license']) ?></a></p>
+            <?php $credit = $photo; ?>
+            <p class="photo-credit"><?php require __DIR__ . '/includes/photo-credit.php'; ?></p>
+          <?php elseif ($isPlaceholder && $isCatalogDescription): ?>
+            <p class="photo-credit">No verified photo yet</p>
           <?php endif; ?>
         </div>
         <div class="spot-info">
-          <p class="eyebrow"><?= htmlspecialchars($spot['university']) ?></p>
+          <p class="eyebrow"><?= !empty($entry['nearby']) ? 'Near ' : '' ?><?= e($spot['university']) ?></p>
           <h1><?= htmlspecialchars($spot['name']) ?></h1>
           <p class="location"><strong>Location:</strong> <?= htmlspecialchars($spot['location']) ?></p>
-          <p class="noise"><strong>Noise level:</strong> <?= e($displayNoise) ?></p><p><strong>Listed as study-group friendly:</strong> <?= $spot['group_friendly'] ? 'Yes' : 'No' ?></p><p><a href="https://www.google.com/maps/search/?api=1&amp;query=<?= rawurlencode($spot['location']) ?>" target="_blank" rel="noopener">Open in Google Maps ↗</a></p>
+          <p class="noise"><strong>Noise level:</strong> <?= e($displayNoise) ?></p>
+          <p><strong>Listed as study-group friendly:</strong> <?= $spot['group_friendly'] ? 'Yes' : ($isCatalogDescription ? 'Check the venue' : 'No') ?></p>
+          <p><a href="https://www.google.com/maps/search/?api=1&amp;query=<?= rawurlencode($spot['location']) ?>" target="_blank" rel="noopener">Open in Google Maps ↗</a></p>
 
           <div class="rating-summary">
             <span class="avg-score">
@@ -80,6 +93,12 @@ require __DIR__ . '/includes/header.php';
           </div>
 
           <p class="description"><?= nl2br(htmlspecialchars($spot['description'])) ?></p>
+          <?php if ($entry !== null): ?>
+            <p><a href="<?= e($entry['source']) ?>">Location information</a></p>
+          <?php endif; ?>
+          <?php if (!empty($entry['floors'])): ?>
+            <?php $floors = $entry['floors']; $showFloorsOpen = true; require __DIR__ . '/includes/library-floors.php'; ?>
+          <?php endif; ?>
 
           <?php if (!empty($amenitiesList)): ?>
             <div class="amenities">

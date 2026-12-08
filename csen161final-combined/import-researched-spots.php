@@ -14,7 +14,7 @@ try {
     $pdo->beginTransaction();
     $result = importResearchedSpots($pdo);
     $pdo->commit();
-    printf("Added %d researched spots and updated %d starter examples.\n", $result['added'], $result['updated']);
+    printf("Added %d researched spots, updated %d catalog entries, and merged %d duplicate library listings.\n", $result['added'], $result['updated'], $result['merged']);
 } catch (Throwable $error) {
     if (isset($pdo) && $pdo->inTransaction()) {
         $pdo->rollBack();

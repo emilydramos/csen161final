@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/includes/bootstrap.php';
+require_once __DIR__ . '/includes/spot-research.php';
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') { header('Allow: POST'); http_response_code(405); exit('Please use the review form.'); }
 $token = $_POST['csrf'] ?? '';
 if (!is_string($token) || !hash_equals($_SESSION['csrf'], $token)) { http_response_code(403); exit('Your form expired. Return to the spot page and try again.'); }
@@ -15,6 +16,7 @@ elseif (reviewLength($old['comment']) < 1 || reviewLength($old['comment']) > 200
 elseif (!in_array($old['group_friendly'], ['Yes','Somewhat','No'], true)) $error = 'Choose a group-study assessment.';
 try {
     $pdo = db();
+    $spotId = canonicalSpotId($pdo, $spotId);
     $check = $pdo->prepare('SELECT id FROM spots WHERE id=?'); $check->execute([$spotId]);
     if (!$check->fetch()) { http_response_code(404); exit('Study spot not found.'); }
     if ($error === '') {

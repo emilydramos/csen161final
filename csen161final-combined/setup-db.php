@@ -10,16 +10,17 @@ try {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $token = $_POST['csrf'] ?? '';
         if (!is_string($token) || !hash_equals($_SESSION['csrf'], $token)) throw new RuntimeException('Form expired. Reload this page and try again.');
-        if (!is_dir(dirname(databasePath())) || !is_writable(dirname(databasePath()))) throw new RuntimeException('The database folder is missing or not writable. Check the data folder permissions.');
+        if (!is_dir(dirname(databasePath()))) throw new RuntimeException('The database folder is missing.');
         $pdo = openSqlite();
         $pdo->beginTransaction();
         try {
             $pdo->exec(file_get_contents(__DIR__ . '/database/setup.sql'));
-            importResearchedSpots($pdo);
+            $changes = importResearchedSpots($pdo);
             $pdo->commit();
         } catch (Throwable $ex) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $ex; }
         $ready = true;
-        $message = 'Database ready. Study spot catalog updated; existing recommendations and reviews were preserved.';
+        $message = sprintf('Database ready. Catalog update: %d added, %d refreshed and %d merged. Existing recommendations and reviews were preserved.',
+            $changes['added'], $changes['updated'], $changes['merged']);
     }
 } catch (Throwable $ex) {
     error_log($ex->getMessage());
