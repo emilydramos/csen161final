@@ -94,6 +94,27 @@
     background: var(--sage);
 }
 
+.library-floors {
+    margin: .5rem 0 .8rem;
+    padding: .55rem .7rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--sage);
+    font-size: .86rem;
+}
+
+.library-floors summary {
+    color: var(--green);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.library-floors dl { margin: .6rem 0 .1rem; }
+.library-floors dt { font-weight: 700; }
+.library-floors dd { margin: 0 0 .65rem; }
+.library-floors dd:last-child { margin-bottom: 0; }
+.library-floors dd a { display: inline-block; }
+
 @media (max-width: 650px) {
     .site-shell {
         width: calc(100% - 42px);
